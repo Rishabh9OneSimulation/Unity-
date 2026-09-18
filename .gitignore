@@ -1,0 +1,59 @@
+# ==========================================
+# Unity Project & Python .gitignore
+# ==========================================
+
+# --- Unity Temporary and Cache Folders ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Never ignore asset meta files
+!/[Aa]ssets/**/*.meta
+
+# Ignore accidental duplicate folder and its meta inside Assets
+Assets/Unity Project1/
+Assets/Unity Project1.meta
+
+# --- Visual Studio & IDE Project Files ---
+.vs/
+.vscode/
+.vsconfig
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# --- OS Generated Files ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# --- Python & Virtual Environments ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+*.pyc
+
+# Distribution / Packaging
+.pytest_cache/
+.mypy_cache/
