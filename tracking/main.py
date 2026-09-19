@@ -11,7 +11,7 @@ import sys
 import logging
 import time
 from config.settings import Config
-from camera.camera_capture import CameraCapture
+from camera.camera_capture import CameraCapture 
 from hands.hand_detector import HandDetector
 from hands.landmark_processor import LandmarkProcessor
 from hands.palm_pose import PalmPose

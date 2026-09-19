@@ -119,6 +119,8 @@ namespace MedicalSimulator.Instruments
         private bool IsGestureAllowed(string gesture)
         {
             if (string.IsNullOrEmpty(gesture)) return false;
+            if (string.Equals(gesture, "open", System.StringComparison.OrdinalIgnoreCase)) return false;
+
             if (allowedGestures == null || allowedGestures.Length == 0) return true;
 
             for (int i = 0; i < allowedGestures.Length; i++)
@@ -126,6 +128,11 @@ namespace MedicalSimulator.Instruments
                 if (string.Equals(allowedGestures[i], gesture, System.StringComparison.OrdinalIgnoreCase))
                     return true;
             }
+
+            // Once grip is calibrated, allow neutral posture so slight fingertip separation does not freeze the needle  
+            if (IsGripCalibrated && string.Equals(gesture, "neutral", System.StringComparison.OrdinalIgnoreCase))
+                return true;
+
             return false;
         }
     }

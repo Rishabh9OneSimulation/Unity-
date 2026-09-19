@@ -220,7 +220,8 @@ MonoBehaviour:
     maxAngularDeviation: 6
     maxSettlingAngle: 1.5
     minimumSamples: 3
-    releaseGraceSeconds: 0.2
+    recoveryMinimumSamples: 2
+    recoveryBlendSeconds: 0.2
   applyRotationOffset: 1
   rotationOffset: {x: 100, y: 70, z: 180}
   positionOffset: {x: 0, y: 0, z: 0}
@@ -840,43 +841,43 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1.9888566
+      value: 2.27
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.6816146
+      value: 1.55
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.2885985
+      value: 2.56
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.18755272
+      value: 0.17198478
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.41011983
+      value: 0.5462524
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.63112026
+      value: -0.54299814
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.63112026
+      value: -0.61415184
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: -40
+      value: -28.625
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: -100
+      value: -102.266
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: -100
+      value: -113.581
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 8f606d56fedccc74c959905da6f2f17b, type: 3}
       propertyPath: m_Name
@@ -919,7 +920,9 @@ MonoBehaviour:
     maxAngularDeviation: 6
     maxSettlingAngle: 1.5
     minimumSamples: 3
-    releaseGraceSeconds: 0.2
+    recoveryMinimumSamples: 2
+    recoveryBlendSeconds: 0.2
+  requirePinchForInitialCalibration: 1
   applyRotationOffset: 1
   rotationOffset: {x: 0, y: 90, z: 90}
   positionOffset: {x: 0, y: 0, z: 0}

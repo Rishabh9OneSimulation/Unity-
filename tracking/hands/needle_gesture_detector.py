@@ -92,7 +92,7 @@ class NeedleGestureDetector:
             return self.gesture
 
         self.open_samples = 0
-        if self.gesture == "pinch" and now - self.last_contact <= 0.12:
+        if self.gesture == "pinch" and now - self.last_contact <= 0.35:
             return "pinch"
         self.gesture = "grab" if curled >= 3 else "neutral"
         return self.gesture
