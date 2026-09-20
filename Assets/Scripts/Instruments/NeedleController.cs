@@ -71,7 +71,7 @@ namespace MedicalSimulator.Instruments
         {
             if (rightHandAnchor == null)
             {
-                var rhc = Object.FindAnyObjectByType<RightHandController>();
+                var rhc = Object.FindAnyObjectByType<RightHandController>(); 
                 if (rhc != null) rightHandAnchor = rhc.GetComponent<HandAnchor>();
             }
 
