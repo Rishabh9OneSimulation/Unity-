@@ -21,6 +21,7 @@ public static class GripCalibrationChecks
             CheckResetAndIndependence();
             CheckWorkspaceHeight();
             CheckWorkspaceWarnings();
+            CheckFingerGripMapping();
             CheckController(typeof(ProbeController), true);
             CheckController(typeof(NeedleController), false);
             Debug.Log("GRIP_PERSISTENCE_PASSED assertions=" + assertions);
@@ -184,10 +185,12 @@ public static class GripCalibrationChecks
         Vector3 offset = new Vector3(0.03f, -0.02f, 0.01f);
         Set(controller, "positionOffset", offset);
         Vector3 position = new Vector3(1.2f, 3.4f, -2.5f);
+        bool fingerAttachment = false;
 
         Action<Quaternion, string> feed = (handRotation, gesture) =>
         {
             var pose = new HandPose { tracked = true, rotation = Array(handRotation), gesture = gesture };
+            if (fingerAttachment) pose.gripPosition = new[] { 0f, 0f, 0f };
             var packet = new PosePacketData();
             if (left) { packet.leftHand = pose; packet.leftGesture = gesture; }
             else { packet.rightHand = pose; packet.rightGesture = gesture; }
@@ -293,6 +296,56 @@ public static class GripCalibrationChecks
         SameRotation(toolObject.transform.rotation, neutralTool, "return to automatic mode restores original mapping");
         Require(toolObject.transform.localScale == new Vector3(0.7f, 5f, 5f), "model scale preserved");
 
+        // Moving the local holding point, including a nested transform, must
+        // never change wrist calibration or inherit a wrong model scale.
+        fingerAttachment = true;
+        Vector3 localGrip = new Vector3(-.1f, .019f, .0423f);
+        Set(controller, "localGripPosition", localGrip);
+        for (int i = 0; i < 12; i++)
+        {
+            Quaternion delta = Quaternion.Euler(i * 11f, -i * 7f, i * 9f);
+            feed(delta * neutralHand, "pinch");
+            SameRotation(toolObject.transform.rotation, delta * neutralTool, "finger attachment keeps wrist axes");
+            Require(Vector3.Distance(toolObject.transform.TransformPoint(localGrip),
+                position + toolObject.transform.rotation * offset) < .00002f,
+                "model holding point follows grip through compound rotations and nonuniform scale");
+        }
+        var holder = new GameObject("Nested grip parent");
+        holder.transform.SetParent(toolObject.transform, false);
+        holder.transform.localPosition = new Vector3(.12f, -.03f, .04f);
+        holder.transform.localRotation = Quaternion.Euler(13f, 24f, 31f);
+        holder.transform.localScale = new Vector3(.5f, 1.2f, .8f);
+        var marker = new GameObject("Grip point");
+        marker.transform.SetParent(holder.transform, false);
+        marker.transform.localPosition = new Vector3(.1f, .02f, -.05f);
+        Set(controller, "gripPoint", marker.transform);
+        feed(neutralHand, "pinch");
+        Require(Vector3.Distance(marker.transform.position, position + neutralTool * offset) < .00002f,
+            "assigned nested grip point takes precedence over model-local fallback");
+        Quaternion beforeLoss = toolObject.transform.rotation;
+        Vector3 positionBeforeLoss = toolObject.transform.position;
+        feed(neutralHand, "open");
+        Require(toolObject.transform.position == positionBeforeLoss, "open hand freezes grip position");
+        SameRotation(toolObject.transform.rotation, beforeLoss, "open hand freezes orientation");
+        position += new Vector3(.4f, -.2f, .3f);
+        feed(neutralHand, "pinch");
+        Require(toolObject.transform.position == positionBeforeLoss, "first returning grip cannot move tool");
+        feed(neutralHand, "pinch");
+        Set(grip, "recoveryStartedAt", Time.unscaledTime - .3f);
+        feed(neutralHand, "pinch");
+        Require(Vector3.Distance(marker.transform.position, position + neutralTool * offset) < .00002f,
+            "recovered grip aligns to saved holding point");
+        SameRotation(Get<Quaternion>(grip, "gripRotation"), savedGrip, "finger recovery retains original neutral");
+        fingerAttachment = false;
+        feed(neutralHand, "pinch");
+        Require(Vector3.Distance(toolObject.transform.position, position + neutralTool * offset) < .00002f,
+            "legacy packets preserve original model-origin positioning even with a configured grip point");
+        fingerAttachment = true;
+        Set(tracking, "useFingerGripPosition", false);
+        feed(neutralHand, "pinch");
+        Require(Vector3.Distance(toolObject.transform.position, position + neutralTool * offset) < .00002f,
+            "palm-mode switch restores original model-origin positioning");
+
         UnityEngine.Object.DestroyImmediate(toolObject);
         UnityEngine.Object.DestroyImmediate(anchorObject);
         UnityEngine.Object.DestroyImmediate(trackingObject);
@@ -300,6 +353,55 @@ public static class GripCalibrationChecks
     }
 
     private static float[] Array(Quaternion q) => new[] { q.x, q.y, q.z, q.w };
+
+    private static void CheckFingerGripMapping()
+    {
+        var go = new GameObject("Finger mapping validation");
+        var mapper = go.AddComponent<CoordinateMapper>();
+        Set(mapper, "matchCameraView", false);
+        var tracking = go.AddComponent<TrackingManager>();
+        Set(tracking, "coordinateMapper", mapper);
+        var anchorObject = new GameObject("Finger mapping anchor");
+        var anchor = anchorObject.AddComponent<HandAnchor>();
+        Invoke(anchor, "Awake");
+        Quaternion deliveredRotation = Quaternion.identity;
+        tracking.OnLeftHandUpdated += (pose, position, rotation) =>
+        {
+            anchor.UpdatePose(position, rotation, pose.tracked);
+            deliveredRotation = rotation;
+        };
+        var process = typeof(TrackingManager).GetMethod("ProcessHandData", BindingFlags.Instance | BindingFlags.NonPublic);
+        var packet = JsonUtility.FromJson<PosePacketData>(
+            "{\"leftHand\":{\"tracked\":true,\"position\":[-0.4,0.2,0.3],\"gripPosition\":[0.0,0.1,0.3],\"rotation\":[0,0,0,1],\"gesture\":\"pinch\"}}");
+        Action send = () => process.Invoke(tracking, new object[] { packet });
+        send();
+        Require(anchor.IsTracked && tracking.UsesFingerGripPosition(packet.leftHand), "new UDP grip field selects attachment");
+        Vector3 mappedGrip = Get<Vector3>(anchor, "targetPosition");
+        Require(Vector3.Distance(mappedGrip, mapper.MapPosition(packet.leftHand.gripPosition)) < .00001f,
+            "finger position uses the existing coordinate mapper");
+        Require(Mathf.Abs(mappedGrip.y - mapper.MapPosition(packet.leftHand.position).y) < .00001f,
+            "below-camera height remains palm depth");
+        SameRotation(deliveredRotation, mapper.MapRotation(packet.leftHand.rotation), "finger position does not alter rotation mapping");
+        packet.leftHand.gripPosition = new[] { float.NaN, 0f, .3f };
+        send();
+        Require(!anchor.IsTracked, "nonfinite attachment pauses immediately instead of falling back to palm");
+        packet.leftHand.gripPosition = new[] { .1f };
+        send();
+        Require(!anchor.IsTracked, "malformed attachment pauses immediately");
+        packet.leftHand.gripPosition = null;
+        send();
+        Require(anchor.IsTracked && !tracking.UsesFingerGripPosition(packet.leftHand), "older senders remain supported");
+        Require(Vector3.Distance(Get<Vector3>(anchor, "targetPosition"), mapper.MapPosition(packet.leftHand.position)) < .00001f,
+            "legacy sender uses exact original palm mapping");
+        packet.leftHand.gripPosition = new[] { .2f, .3f, .4f };
+        Set(tracking, "useFingerGripPosition", false);
+        send();
+        Require(Vector3.Distance(Get<Vector3>(anchor, "targetPosition"), mapper.MapPosition(packet.leftHand.position)) < .00001f,
+            "inspector palm-mode switch preserves original coordinate mapping");
+        UnityEngine.Object.DestroyImmediate(anchorObject);
+        UnityEngine.Object.DestroyImmediate(go);
+        Debug.Log("PASS optional finger-grip packets, original height/rotation, invalid data freeze and legacy fallback");
+    }
 
     private static void CheckWorkspaceHeight()
     {

@@ -1,5 +1,17 @@
 # Unity-
 
+## Finger grip attachment
+
+The Training scene positions the instruments at the finger grip rather than the
+palm centroid. Restart the Python tracker and restart Unity Play mode together
+after this update. Calibrate at your normal working height, holding the probe
+grip in the left hand and a steady three-finger needle pinch in the right.
+
+The existing movement scales, palm-based height, wrist rotation, neutral-grip
+calibration and recovery remain in use. See
+[Finger grip attachment](Tests/GripCalibration/FingerGripAttachment.md) for the
+attachment definitions, model holding points, validation and palm-mode fallback.
+
 ## Hand tracking with the webcam below your hands
 
 The Training scene enables **Camera Below Hands** on the **CoordinateMapper**

@@ -31,6 +31,8 @@ class PosePacket:
                 "ownsProbe": left_h.get("ownsProbe", False)
             }
             payload["leftHand"]["imageBounds"] = left_h.get("imageBounds")
+            if left_h.get("gripPosition") is not None:
+                payload["leftHand"]["gripPosition"] = left_h["gripPosition"]
 
         if right_h:
             payload["rightHand"] = {
@@ -42,6 +44,8 @@ class PosePacket:
                 "ownsNeedle": right_h.get("ownsNeedle", False)
             }
             payload["rightHand"]["imageBounds"] = right_h.get("imageBounds")
+            if right_h.get("gripPosition") is not None:
+                payload["rightHand"]["gripPosition"] = right_h["gripPosition"]
 
         return payload
 

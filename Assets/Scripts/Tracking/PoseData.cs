@@ -8,6 +8,8 @@ namespace MedicalSimulator.Tracking
         public bool tracked;
         public float confidence;
         public float[] position = new float[3];
+        // Optional finger-grip position. The original palm position remains available.
+        public float[] gripPosition;
         public float[] rotation = new float[4];
         public string gesture;
         public bool ownsProbe;

@@ -9,6 +9,9 @@ namespace MedicalSimulator.Tracking
         [SerializeField] private UDPReceiver udpReceiver;
         [SerializeField] private CoordinateMapper coordinateMapper;
 
+        [Tooltip("Follow the finger grip when supplied by Python. Disable to use the original palm position. Older senders continue to use the palm.")]
+        [SerializeField] private bool useFingerGripPosition = true;
+
         public event Action<HandPose, Vector3, Quaternion> OnLeftHandUpdated;
         public event Action<HandPose, Vector3, Quaternion> OnRightHandUpdated;
 
@@ -18,6 +21,8 @@ namespace MedicalSimulator.Tracking
         public string LeftGesture => CurrentPacket?.leftGesture ?? (CurrentPacket?.leftHand?.gesture ?? "none");
         public string RightGesture => CurrentPacket?.rightGesture ?? (CurrentPacket?.rightHand?.gesture ?? "none");
         public bool IsCalibrated => CurrentPacket?.isCalibrated ?? false;
+
+        public bool UsesFingerGripPosition(HandPose pose) => useFingerGripPosition && pose?.gripPosition != null;
 
         private float lastLogTime = 0f;
 
@@ -47,7 +52,7 @@ namespace MedicalSimulator.Tracking
             // Process Left Hand (Probe)
             if (packet.leftHand != null && packet.leftHand.tracked)
             {
-                Vector3 leftPos = coordinateMapper != null ? coordinateMapper.MapPosition(packet.leftHand.position) : Vector3.zero;
+                Vector3 leftPos = MapHandPosition(packet.leftHand);
                 Quaternion leftRot = coordinateMapper != null ? coordinateMapper.MapRotation(packet.leftHand.rotation) : Quaternion.identity;
                 OnLeftHandUpdated?.Invoke(packet.leftHand, leftPos, leftRot);
             }
@@ -55,7 +60,7 @@ namespace MedicalSimulator.Tracking
             // Process Right Hand (Needle)
             if (packet.rightHand != null && packet.rightHand.tracked)
             {
-                Vector3 rightPos = coordinateMapper != null ? coordinateMapper.MapPosition(packet.rightHand.position) : Vector3.zero;
+                Vector3 rightPos = MapHandPosition(packet.rightHand);
                 Quaternion rightRot = coordinateMapper != null ? coordinateMapper.MapRotation(packet.rightHand.rotation) : Quaternion.identity;
                 OnRightHandUpdated?.Invoke(packet.rightHand, rightPos, rightRot);
             }
@@ -68,6 +73,18 @@ namespace MedicalSimulator.Tracking
                 bool hasRight = packet.rightHand != null && packet.rightHand.tracked;
                 Debug.Log($"[TrackingManager Data Pipeline] UDP Port 5005 -> Left (Probe): [{(hasLeft ? LeftGesture.ToUpper() : "WAITING")}], Right (Needle): [{(hasRight ? RightGesture.ToUpper() : "WAITING")}], Calibrated: {IsCalibrated}");
             }
+        }
+
+        private Vector3 MapHandPosition(HandPose pose)
+        {
+            float[] position = UsesFingerGripPosition(pose)
+                ? pose.gripPosition : pose.position;
+            // HandAnchor already rejects nonfinite positions and pauses control.
+            // A malformed grip must not suddenly relocate the tool to the palm.
+            if (position == null || position.Length != 3 ||
+                Array.Exists(position, value => float.IsNaN(value) || float.IsInfinity(value)))
+                return new Vector3(float.NaN, float.NaN, float.NaN);
+            return coordinateMapper != null ? coordinateMapper.MapPosition(position) : Vector3.zero;
         }
     }
 }

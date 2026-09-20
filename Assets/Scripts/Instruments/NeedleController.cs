@@ -8,6 +8,8 @@ namespace MedicalSimulator.Instruments
         [Header("Anchor Reference")]
         [SerializeField] private HandAnchor rightHandAnchor;
         [SerializeField] private Transform gripPoint;
+        [Tooltip("Holding point in model-local coordinates, used when no child Grip Point is assigned. Zero preserves the model origin.")]
+        [SerializeField] private Vector3 localGripPosition = Vector3.zero;
         [SerializeField] private Transform needleTip;
 
         [Header("Gesture Control")]
@@ -113,7 +115,12 @@ namespace MedicalSimulator.Instruments
             }
 
             transform.rotation = finalRotation;
-            transform.position = rightHandAnchor.transform.position + finalRotation * positionOffset;
+            Vector3 gripOffset = Vector3.zero;
+            if (trackingManager.UsesFingerGripPosition(pose))
+                gripOffset = gripPoint != null && gripPoint.IsChildOf(transform)
+                    ? gripPoint.position - transform.position
+                    : transform.TransformVector(localGripPosition);
+            transform.position = rightHandAnchor.transform.position + finalRotation * positionOffset - gripOffset;
         }
 
         private bool IsGestureAllowed(string gesture)

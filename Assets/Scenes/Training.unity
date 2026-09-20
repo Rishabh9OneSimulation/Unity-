@@ -210,6 +210,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MedicalSimulator.Instruments.ProbeController
   leftHandAnchor: {fileID: 180438469}
   gripPoint: {fileID: 0}
+  localGripPosition: {x: -0.1, y: 0.019, z: 0.0423}
   contactPoint: {fileID: 0}
   allowedGestures:
   - grab
@@ -517,6 +518,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MedicalSimulator.Tracking.TrackingManager
   udpReceiver: {fileID: 850943480}
   coordinateMapper: {fileID: 850943479}
+  useFingerGripPosition: 1
 --- !u!114 &850943479
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -910,6 +912,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MedicalSimulator.Instruments.NeedleController
   rightHandAnchor: {fileID: 1541709579}
   gripPoint: {fileID: 0}
+  localGripPosition: {x: 0, y: 0, z: 0}
   needleTip: {fileID: 0}
   allowedGestures:
   - grab
