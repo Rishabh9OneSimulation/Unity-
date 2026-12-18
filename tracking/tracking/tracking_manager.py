@@ -79,6 +79,8 @@ class TrackingManager:
                                                       frame_width=f_w, frame_height=f_h,
                                                       hand_label=hand_key):
                     self.grip_positions[hand_key].pause()
+                    if hand_key == "Left":
+                        self.gesture_detector.cancel_probe_release()
                     if hand_key == "Right" and not was_paused:
                         self.rot_filters["Right"].pause()
                         self.gesture_detector.needle_detector.reset()
@@ -139,8 +141,12 @@ class TrackingManager:
                     "ownsProbe" if hand_key == "Left" else "ownsNeedle": owns_tool
                 }
                 processed_hands[hand_key]["imageBounds"] = bounds
+                # Keep following the palm during an unconfirmed probe release,
+                # but do not learn spread fingertips as a new holding offset.
+                attachment_gesture = "open" if (hand_key == "Left" and
+                    self.gesture_detector.probe_release_pending) else gesture
                 grip_position = self.grip_positions[hand_key].update(
-                    landmarks, palm_center, filtered_pos, self.workspace_mapper, gesture, dt)
+                    landmarks, palm_center, filtered_pos, self.workspace_mapper, attachment_gesture, dt)
                 if grip_position is not None:
                     processed_hands[hand_key]["gripPosition"] = grip_position
                 self.last_output[hand_key] = processed_hands[hand_key]
@@ -148,6 +154,8 @@ class TrackingManager:
         for hand_key in ("Left", "Right"):
             if hand_key not in hands_data:
                 self.grip_positions[hand_key].pause()
+                if hand_key == "Left":
+                    self.gesture_detector.cancel_probe_release()
                 if hand_key == "Right" and not self.recovery[hand_key].paused:
                     self.rot_filters["Right"].pause()
                     self.gesture_detector.needle_detector.reset()

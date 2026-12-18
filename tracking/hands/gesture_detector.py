@@ -28,6 +28,11 @@ class GestureDetector:
             "Right": "none",
             "Unknown": "none"
         }
+        self.probe_release_pending = False
+
+    def cancel_probe_release(self):
+        """A tracking interruption cannot confirm a consecutive open-hand release."""
+        self.probe_release_pending = False
 
     @staticmethod
     def _dist_3d(p1: dict, p2: dict) -> float:
@@ -53,6 +58,8 @@ class GestureDetector:
         prev_grip = self.active_grip.get(hand_label, "none")
 
         if not landmarks_list or len(landmarks_list) < 21:
+            if hand_label == "Left":
+                self.cancel_probe_release()
             # Maintain active grip even if tracking briefly stutters for a frame
             return prev_grip if prev_grip in ("pinch", "grab") else "neutral"
 
@@ -172,6 +179,16 @@ class GestureDetector:
         )
 
         # 5. Grip State Transition Pipeline
+        if hand_label == "Left":
+            if is_open_hand and prev_grip in ("pinch", "grab"):
+                if not self.probe_release_pending:
+                    # One noisy thumb-depth sample can look OPEN even while the
+                    # fingers still touch in XY. Confirm on the next observation,
+                    # as the needle does, without breaking the current grip.
+                    self.probe_release_pending = True
+                    return prev_grip
+            self.cancel_probe_release()
+
         if is_open_hand:
             # Doctor opened hand -> release instrument
             raw_gesture = "open"
